@@ -11,3 +11,4 @@ server.log
 .vercel
 .git
 node_modules/.cache
+COC-SECRETS.local.md
