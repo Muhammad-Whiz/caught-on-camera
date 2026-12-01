@@ -13,3 +13,4 @@ agent-ctx/
 tsconfig.tsbuildinfo
 next-env.d.ts
 .env*
+tool-results/

@@ -11,8 +11,7 @@ import { BrandLockup } from '@/components/coc/brand'
 type Gate = 'loading' | 'signin' | 'setup' | 'app'
 
 export default function Home() {
-  const { data: session, status: sessionStatus } = useSession()
-  const [gate, setGate] = useState<Gate>('loading')
+  const { status: sessionStatus } = useSession()
   const [setup, setSetup] = useState<SetupState | null>(null)
   const [institution, setInstitution] = useState<string | null>(null)
 
@@ -28,16 +27,18 @@ export default function Home() {
     return () => { cancelled = true }
   }, [])
 
-  useEffect(() => {
-    if (sessionStatus === 'loading') { setGate('loading'); return }
-    if (sessionStatus === 'authenticated') { setGate('app'); return }
-    // unauthenticated: decide between first-run setup and sign-in
-    if (setup && setup.needed) setGate('setup')
-    else if (setup) setGate('signin')
-    // setup probe failed (e.g. db down): still show sign-in, the API will
-    // surface the real error on submit
-    else setGate('signin')
-  }, [sessionStatus, session, setup])
+  // gate is derived, not stored: no effect needed, no cascading renders
+  const gate: Gate =
+    sessionStatus === 'loading'
+      ? 'loading'
+      : sessionStatus === 'authenticated'
+        ? 'app'
+        : // unauthenticated: decide between first-run setup and sign-in
+          setup && setup.needed
+          ? 'setup'
+          : // setup probe failed (e.g. db down): still show sign-in, the API will
+            // surface the real error on submit
+            'signin'
 
   if (gate === 'loading') {
     return (
@@ -53,7 +54,7 @@ export default function Home() {
   }
 
   if (gate === 'setup' && setup) {
-    return <SetupScreen state={setup} onDone={() => setGate('signin')} />
+    return <SetupScreen state={setup} onDone={() => setSetup((s) => (s ? { ...s, needed: false } : s))} />
   }
 
   if (gate === 'signin') {

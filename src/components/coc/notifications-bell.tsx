@@ -33,9 +33,13 @@ export function NotificationsBell() {
   }
 
   useEffect(() => {
-    load()
+    // initial fetch deferred out of the synchronous effect body
+    const first = setTimeout(load, 0)
     const t = setInterval(load, 30000)
-    return () => clearInterval(t)
+    return () => {
+      clearTimeout(first)
+      clearInterval(t)
+    }
   }, [])
 
   async function markAll() {
