@@ -110,6 +110,10 @@ export const IncidentCreateSchema = z.object({
 })
 export const IncidentPatchSchema = IncidentCreateSchema.partial()
 
+export const IncidentNoteCreateSchema = z.object({
+  body: z.string().min(2).max(2000),
+})
+
 export const MaintenanceCreateSchema = z.object({
   targetType: z.enum(['camera', 'nvr']),
   cameraId: z.string().optional().nullable(),

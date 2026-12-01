@@ -65,6 +65,7 @@ export function createPlayer(source: StreamSource, el: HTMLElement): StreamPlaye
     return { destroy: () => { cancelled = true; handle?.destroy() } }
   }
   if (source.kind === 'webrtc' && source.url) {
+    const whepUrl = source.url
     const pc = new RTCPeerConnection()
     let cancelled = false
     ;(async () => {
@@ -80,7 +81,7 @@ export function createPlayer(source: StreamSource, el: HTMLElement): StreamPlaye
         pc.ontrack = (ev) => { video.srcObject = ev.streams[0] }
         const offer = await pc.createOffer()
         await pc.setLocalDescription(offer)
-        const res = await fetch(source.url, { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: offer.sdp ?? '' })
+        const res = await fetch(whepUrl, { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: offer.sdp ?? '' })
         if (!res.ok) throw new Error(`WHEP endpoint answered ${res.status}`)
         await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() })
       } catch (e) {
@@ -102,13 +103,22 @@ const emptySlots = (n: number) => Array.from({ length: n }, () => null as string
 export function LiveView() {
   const { openCameraDetail } = useUI()
   const [cameras, setCameras] = useState<CameraRecord[] | null>(null)
-  const [layout, setLayout] = useState<GridLayout>(4)
-  const [slots, setSlots] = useState<(string | null)[]>(() => emptySlots(16))
+  // persisted layout: restore synchronously in the initializer (client-only view)
+  const [restored] = useState(() => {
+    try {
+      const raw = localStorage.getItem('coc-live-state')
+      if (!raw) return null
+      const s = JSON.parse(raw) as { layout: GridLayout; slots: (string | null)[] }
+      if (s.layout && Array.isArray(s.slots)) return s
+      return null
+    } catch { return null }
+  })
+  const [layout, setLayout] = useState<GridLayout>(restored?.layout ?? 4)
+  const [slots, setSlots] = useState<(string | null)[]>(() => restored?.slots ?? emptySlots(16))
   const [selectedSlot, setSelectedSlot] = useState(0)
   const [q, setQ] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [railOpen, setRailOpen] = useState(false)
-  const [clock, setClock] = useState('')
   const [fullscreen, setFullscreen] = useState(false)
   const gridRef = useRef<HTMLDivElement>(null)
 
@@ -116,23 +126,14 @@ export function LiveView() {
     api.get<CameraRecord[]>('/api/cameras').then(setCameras).catch(() => setCameras([]))
   }, [])
 
-  // persisted layout
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem('coc-live-state')
-      if (raw) {
-        const s = JSON.parse(raw) as { layout: GridLayout; slots: (string | null)[] }
-        if (s.layout && Array.isArray(s.slots)) { setLayout(s.layout); setSlots(s.slots) }
-      }
-    } catch { /* fresh start */ }
-  }, [])
+  // persisted layout: restore synchronously in the initializer (client-only view)
   useEffect(() => {
     localStorage.setItem('coc-live-state', JSON.stringify({ layout, slots }))
   }, [layout, slots])
 
+  const [clock, setClock] = useState(() => new Date().toLocaleTimeString('en-GB'))
   useEffect(() => {
     const t = setInterval(() => setClock(new Date().toLocaleTimeString('en-GB')), 1000)
-    setClock(new Date().toLocaleTimeString('en-GB'))
     return () => clearInterval(t)
   }, [])
 
@@ -181,7 +182,7 @@ export function LiveView() {
   )
 
   return (
-    <div className="workspace-dark flex h-full flex-col">
+    <div className="workspace-dark flex h-full flex-col bg-background text-foreground">
       {/* command strip */}
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
         <div className="flex items-center gap-3">
@@ -307,18 +308,17 @@ function StreamTile({
   onOpenDetail: (id: string) => void
 }) {
   const stageRef = useRef<HTMLDivElement>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ camId: string; msg: string } | null>(null)
 
   useEffect(() => {
     const el = stageRef.current
     if (!el || !camera) return
-    setError(null)
     const source = resolveStreamSource(camera)
     if (source.kind === 'none') return // placeholder state, no adapter needed
     const handle = createPlayer(source, el)
     const t = setInterval(() => {
       if (el.dataset.streamError) {
-        setError(el.dataset.streamError)
+        setError({ camId: camera.id, msg: el.dataset.streamError })
         clearInterval(t)
       }
     }, 300)
@@ -347,10 +347,10 @@ function StreamTile({
                   {camera.lastSeenAt ? `Last seen ${formatDateTime(camera.lastSeenAt)}` : 'Never connected'}
                 </div>
               </div>
-            ) : error ? (
+            ) : error && error.camId === camera.id ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center">
                 <div className="text-[11px] font-medium text-red-300">Stream error</div>
-                <div className="text-[10px] leading-relaxed text-slate-400">{error}</div>
+                <div className="text-[10px] leading-relaxed text-slate-400">{error.msg}</div>
                 <Button variant="outline" size="sm" className="h-6 text-[10px]" onClick={(e) => { e.stopPropagation(); setError(null) }}>
                   <RefreshCw className="h-2.5 w-2.5" /> Retry
                 </Button>
