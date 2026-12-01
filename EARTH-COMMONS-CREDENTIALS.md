@@ -40,3 +40,11 @@ APP_ENCRYPTION_KEY=(in COC-SECRETS.local.md; prod Vercel value must match if cre
 - Sandbox admin: admin@caughtoncamera.test / password in COC-SECRETS.local.md (stored in scripts/tmp/.coc-admin, gitignored). First-run setup locks itself once a user exists.
 - .vercelignore excludes .env, COC-SECRETS.local.md and EARTH-COMMONS-CREDENTIALS.md from uploads (a stray local .env briefly leaked into runtime env of the first deploys; fixed and redeployed clean).
 - scripts/db-push.mjs fix (2026-12-01): it now falls back to reading DATABASE_URL from .env when the shell has no export; before this it silently chose the postgres schema in clean shells and failed validation against the file: URL.
+
+## Pine Hills real fleet (applied from the owner device sheet photo, 2026-12-01)
+- Institution renamed to Pine Hills (from the Pinehills.admin mailbox handle on the sheet; correct it in Settings if the styling differs).
+- Sample campus PURGED from production (34 sample cameras, 12 sample buildings, 2 sample NVRs, 2 sample incidents, 2 sample maintenance records removed). Reinstall any time: POST /api/sample {action: install} (Settings also exposes the lifecycle).
+- Real devices registered under Infrastructure: Pine Hills NVR 1 (192.168.100.101), Pine Hills NVR 2 (192.168.100.100), both manufacturer Hikvision (inferred from the factory password on the sheet; confirm on first contact) with logins sealed in the AES-256-GCM vault (username admin assumed, sheet lists passwords only); Pine Hills Biometric Machine (192.168.1.201, no credentials provided). All honestly awaiting_config: the 192.168.x LANs are unreachable from the portal until a campus gateway or VPN exists.
+- Owner sheet photo kept untracked at agent-ctx/owner-campus-photo.jpeg. The sheet mailbox (Pinehills.admin@gmail.com) is noted on the NVR records; its password is NOT stored in the portal.
+- Sheet passwords are factory/weak (hik12345 on both NVRs): recommend rotating them on the devices and updating the vault entries in Infrastructure afterwards.
+- Still needed from the owner: campus layout or plan for the 3D map, per-camera inventory (channels come from the NVRs once a gateway is connected), and the network path decision (mini PC/Pi connector, or WireGuard/Tailscale VPN).
