@@ -20,18 +20,23 @@ APP_ENCRYPTION_KEY=(in COC-SECRETS.local.md; prod Vercel value must match if cre
 7. CRITICAL shell-env trap (cost an hour on 2026-12-01): a previously exported DATABASE_URL in the persistent bash session OVERRIDES .env for prisma CLI and bun. If prisma reports a database you did not configure, run: env -u DATABASE_URL ..., then re-run. The absolute path in .env removes relative-path ambiguity; keep it absolute.
 8. Background processes spawned from a single Bash tool call are killed when the call ends: launch the dev server at the top of each tool call that needs it and health-check inside the same call.
 
-## Production env vars (Vercel project caught-on-camera)
+## Production env vars (Vercel project caught-on-camera, all set and verified 2026-12-01)
 - NEXTAUTH_SECRET: fresh random value, set via vercel env add (regenerate the same way if lost; sandbox keeps its own dev value, they do not need to match)
-- APP_ENCRYPTION_KEY: fresh 32-byte hex, set via vercel env add (regenerate the same way if lost)
-- NEXTAUTH_URL: must equal the real stable production domain (verify after deploy, PATCH if wrong, else sign-in callbacks break)
-- DATABASE_URL: owner Supabase Postgres (provided 2026-12-01; connection strings in COC-SECRETS.local.md; pooled URL for runtime, session pooler for schema ops)
+- APP_ENCRYPTION_KEY: fresh 32-byte hex, set via vercel env add (regenerate the same way if lost; matches sandbox value so sealed credential records stay portable)
+- NEXTAUTH_URL: https://caught-on-camera-iota.vercel.app (set and sign-in verified; the other production alias is caught-on-camera-muhammad-whiz-s-projects.vercel.app)
+- DATABASE_URL: Supabase pooled transaction pooler aws-1-ap-southeast-1.pooler.supabase.com:6543, user postgres.<ref>, pgbouncer=true and connection_limit=8. Why limit 8: the stats endpoint runs parallel counts and starved at limit 1 (pool timeout). The direct db host is IPv6-only and unreachable from Vercel serverless; the session pooler (same host, port 5432) is used for schema operations (prisma db push). Full strings in COC-SECRETS.local.md.
+- prod deploy with database verified: home 200, health db.ok true, setup, sign-in, stats, cameras (34 rows), audit all real
 
 ## Production facts
 - Vercel project: caught-on-camera (created 2026-11-26, orgId team_XfleH6xJ5AKbsnNtcu16KSeU, projectId prj_6yU65DTRJM81SrdzXVCMNFC5SM4H)
-- Deploy command: npx vercel deploy --prod --yes --token=$VERCEL_TOKEN
-- Production database: Supabase Postgres (owner-provided 2026-12-01; schema created via canonical prisma db push plus the runtime DDL guard as fallback)
+- Deploy command: npx vercel deploy --prod --yes --token=$VERCEL_TOKEN (aliases to caught-on-camera-iota.vercel.app)
+- Production database: Supabase Postgres (owner-provided 2026-12-01; schema created via canonical prisma db push over the session pooler; the runtime DDL guard in src/lib/db-bootstrap.ts remains as first-deploy fallback)
+- Production admin: admin@caughtoncamera.test (Super Administrator); password in COC-SECRETS.local.md. History: the first setup request timed out client-side at 60 s yet completed server-side, so the original password hash belonged to a value that was never stored; it was reset the same day through the app's own scrypt path (hashPassword in crypto-vault, verified round-trip before writing).
+- Serverless timeout lesson (2026-12-01): first-run setup with installSample can exceed the 60 s function cap. After a client-side timeout, check DB state before re-running anything (the request may finish server-side after the client gives up). If the install dies part-way, purge via purgeSampleCampus and re-run installSampleCampus locally against the session pooler; both operations live in src/lib/sample-campus.ts and run fine locally with bun plus tsconfig path aliases.
+- Sample campus is installed on production (34 cameras, 12 buildings, 19 floors, 5 groups, 2 NVRs, 2 incidents, 2 maintenance records, all [Sample]-prefixed and honest awaiting_integration statuses); purge from Settings at any time.
 - APP_ENCRYPTION_KEY (32-byte hex) encrypts stored camera/NVR credentials server-side (AES-256-GCM). Sandbox and prod use the same key so sealed records stay portable.
-- GitHub: private repo Muhammad-Whiz/caught-on-camera (PAT in COC-SECRETS.local.md). EARTH COMMONS also moved to private per owner instruction on 2026-12-01.
+- GitHub: private repo Muhammad-Whiz/caught-on-camera, main pushed (PAT in COC-SECRETS.local.md, used via one-shot push URLs so the token never lands in .git/config). EARTH COMMONS repo also flipped to private on 2026-12-01 per owner instruction.
 - Supabase keys (secret key, publishable key, db password) live only in COC-SECRETS.local.md.
 - Sandbox admin: admin@caughtoncamera.test / password in COC-SECRETS.local.md (stored in scripts/tmp/.coc-admin, gitignored). First-run setup locks itself once a user exists.
 - .vercelignore excludes .env, COC-SECRETS.local.md and EARTH-COMMONS-CREDENTIALS.md from uploads (a stray local .env briefly leaked into runtime env of the first deploys; fixed and redeployed clean).
+- scripts/db-push.mjs fix (2026-12-01): it now falls back to reading DATABASE_URL from .env when the shell has no export; before this it silently chose the postgres schema in clean shells and failed validation against the file: URL.
