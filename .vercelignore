@@ -1,0 +1,13 @@
+.env
+.env.*
+.env.local
+db/
+scripts/tmp/
+agent-ctx/
+EARTH-COMMONS-CREDENTIALS.md
+dev.log
+server.log
+*.log
+.vercel
+.git
+node_modules/.cache

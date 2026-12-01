@@ -32,3 +32,10 @@ APP_ENCRYPTION_KEY=a3f1c9e87b2d405687c9e1f3a5b7d902c4e6f8a1b3d5f7092468acebd0135
 - Production database: NOT YET PROVIDED. The owner must supply a Postgres connection string (Supabase or similar) and it must be set on Vercel as DATABASE_URL (and optionally DIRECT_URL). Until then prod shows the honest setup screen; no fake data.
 - APP_ENCRYPTION_KEY (32-byte hex) encrypts stored camera/NVR credentials server-side (AES-256-GCM). Must match between sandbox and prod if credential records are migrated; each environment can also use its own key.
 - NEXTAUTH_SECRET and NEXTAUTH_URL must be set on Vercel for production sessions.
+
+## CAUGHT ON CAMERA facts (added 2026-11-26)
+- Production: https://caught-on-camera-iota.vercel.app (Vercel project caught-on-camera, prj_6yU65DTRJM81SrdzXVCMNFC5SM4H, same team)
+- Production env vars set: NEXTAUTH_SECRET, APP_ENCRYPTION_KEY (must match sandbox values above for credential records to unseal), NEXTAUTH_URL=https://caught-on-camera-iota.vercel.app
+- Production DATABASE_URL: NOT SET YET. Owner must provide a Postgres connection string; until then prod shows the honest "Database connection required" screen. The schema self-provisions on first request via src/lib/db-bootstrap.ts.
+- Sandbox admin: admin@caughtoncamera.test / coc-admin-pass-2026 (stored in scripts/tmp/.coc-admin, gitignored). First-run setup locks itself once a user exists.
+- .vercelignore excludes .env from uploads (verified: a stray local .env briefly leaked into the runtime env of the first deploys; fixed and redeployed clean).
